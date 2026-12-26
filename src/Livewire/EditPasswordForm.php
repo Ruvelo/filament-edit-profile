@@ -41,7 +41,7 @@ class EditPasswordForm extends BaseProfileForm
                             ->label(__('filament-edit-profile::default.current_password'))
                             ->password()
                             ->required()
-                            ->currentPassword()
+                            ->currentPassword(guard: Filament::getAuthGuard())
                             ->revealable(),
                         TextInput::make('password')
                             ->label(__('filament-edit-profile::default.new_password'))

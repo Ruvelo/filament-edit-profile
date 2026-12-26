@@ -2,6 +2,17 @@
 
 All notable changes to `filament-edit-profile` will be documented in this file.
 
+## Unreleased - 2026-12-26
+
+### What's Changed
+
+* Security: deleting the account now logs the user out of the panel guard, invalidates the session and regenerates the CSRF token before redirecting to the panel's login page.
+* Security: the password asked to delete the account or log out other browser sessions is checked through the panel guard's user provider (so custom password columns work) and is rate limited to 5 attempts per minute per user. A wrong password, or too many attempts, is now shown as a validation error on the password field.
+* Fix: logging out other browser sessions, the session list and the current password check on the password form use the Filament panel's auth guard instead of the app's default guard.
+* Fix: Sanctum tokens are listed by the user's morph class, so they show in apps that use a morph map.
+* Tests for password change, account deletion, browser session logout and Sanctum tokens.
+* CI: PHP 8.3 to 8.5, Laravel 12 and 13, lowest and stable dependencies, and a weekly run.
+
 ## v3.0.4 - 2026-09-17
 
 ### What's Changed

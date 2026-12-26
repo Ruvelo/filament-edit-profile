@@ -20,6 +20,7 @@ return [
     'yes_delete_it' => 'Yes, delete it!',
     'are_you_sure' => 'Are you sure you would like to delete your account? This cannot be undone!',
     'incorrect_password' => 'The password you entered was incorrect. Please try again.',
+    'too_many_password_attempts' => 'Too many password attempts. Please try again in :seconds seconds.',
     'user_load_error' => 'The authenticated user object must be an Eloquent model to allow the profile page to update it.',
     'delete_account_card_description' => 'Once your account is deleted, all of your resources and data will be permanently erased. Before deleting your account, please download any data or information you wish to keep.',
     'saved_successfully' => 'Your profile information has been saved successfully.',
