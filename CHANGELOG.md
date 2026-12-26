@@ -11,7 +11,7 @@ All notable changes to `filament-edit-profile` will be documented in this file.
 * Fix: logging out other browser sessions, the session list and the current password check on the password form use the Filament panel's auth guard instead of the app's default guard.
 * Fix: Sanctum tokens are listed by the user's morph class, so they show in apps that use a morph map.
 * Tests for password change, account deletion, browser session logout and Sanctum tokens.
-* CI: PHP 8.3 to 8.5, Laravel 12 and 13, lowest and stable dependencies, and a weekly run.
+* CI: PHP 8.3 to 8.5, Laravel 12 and 13, lowest and stable dependencies, and a weekly run. Pest 4 is allowed in require-dev, so the tests install on PHP 8.3 with Laravel 13.
 
 ## v3.0.4 - 2026-09-17
 
