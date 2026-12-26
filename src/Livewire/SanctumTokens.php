@@ -42,7 +42,7 @@ class SanctumTokens extends BaseProfileForm implements HasTable
         return $table
             ->query(app(Sanctum::$personalAccessTokenModel)->where([
                 ['tokenable_id', '=', $auth->id()],
-                ['tokenable_type', '=', get_class($auth->user())],
+                ['tokenable_type', '=', $auth->user()->getMorphClass()],
             ]))
             ->columns([
                 TextColumn::make('name')

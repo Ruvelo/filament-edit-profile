@@ -4,6 +4,7 @@ namespace Joaopaulolndev\FilamentEditProfile\Livewire;
 
 use Carbon\Carbon;
 use Filament\Actions\Action;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ViewField;
 use Filament\Notifications\Notification;
@@ -11,10 +12,9 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Jenssegers\Agent\Agent;
+use Joaopaulolndev\FilamentEditProfile\Support\PasswordConfirmation;
 
 class BrowserSessionsForm extends BaseProfileForm
 {
@@ -53,7 +53,8 @@ class BrowserSessionsForm extends BaseProfileForm
                                         ->password()
                                         ->revealable()
                                         ->label(__('filament-edit-profile::default.password'))
-                                        ->required(),
+                                        ->required()
+                                        ->rule(PasswordConfirmation::rule()),
                                 ])
                                 ->action(function (array $data) {
                                     self::logoutOtherBrowserSessions($data['password']);
@@ -73,7 +74,7 @@ class BrowserSessionsForm extends BaseProfileForm
 
         return collect(
             value: DB::connection(config(key: 'session.connection'))->table(table: config(key: 'session.table', default: 'sessions'))
-                ->where(column: 'user_id', operator: Auth::user()->getAuthIdentifier())
+                ->where(column: 'user_id', operator: Filament::auth()->id())
                 ->latest(column: 'last_activity')
                 ->get()
         )->map(callback: function ($session): object {
@@ -104,7 +105,7 @@ class BrowserSessionsForm extends BaseProfileForm
 
     public static function logoutOtherBrowserSessions($password): void
     {
-        if (! Hash::check($password, Auth::user()->password)) {
+        if (! PasswordConfirmation::check((string) $password)) {
             Notification::make()
                 ->danger()
                 ->title(__('filament-edit-profile::default.incorrect_password'))
@@ -113,10 +114,14 @@ class BrowserSessionsForm extends BaseProfileForm
             return;
         }
 
-        Auth::guard()->logoutOtherDevices($password);
+        $guard = Filament::auth();
+
+        if (method_exists($guard, 'logoutOtherDevices')) {
+            $guard->logoutOtherDevices($password);
+        }
 
         request()->session()->put([
-            'password_hash_' . Auth::getDefaultDriver() => Auth::user()->getAuthPassword(),
+            'password_hash_' . Filament::getAuthGuard() => $guard->user()->getAuthPassword(),
         ]);
 
         self::deleteOtherSessionRecords();
@@ -139,7 +144,7 @@ class BrowserSessionsForm extends BaseProfileForm
         }
 
         DB::connection(config('session.connection'))->table(config('session.table', 'sessions'))
-            ->where('user_id', Auth::user()->getAuthIdentifier())
+            ->where('user_id', Filament::auth()->id())
             ->where('id', '!=', request()->session()->getId())
             ->delete();
     }

@@ -3,14 +3,14 @@
 namespace Joaopaulolndev\FilamentEditProfile\Livewire;
 
 use Filament\Actions\Action;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ViewField;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use Joaopaulolndev\FilamentEditProfile\Support\PasswordConfirmation;
 
 class DeleteAccountForm extends BaseProfileForm
 {
@@ -44,21 +44,37 @@ class DeleteAccountForm extends BaseProfileForm
                                         ->password()
                                         ->revealable()
                                         ->label(__('filament-edit-profile::default.password'))
-                                        ->required(),
+                                        ->required()
+                                        ->rule(PasswordConfirmation::rule()),
                                 ])
                                 ->action(function (array $data) {
-
-                                    if (! Hash::check($data['password'], Auth::user()->password)) {
-                                        $this->sendErrorDeleteAccount(__('filament-edit-profile::default.incorrect_password'));
-
-                                        return;
-                                    }
-
-                                    auth()->user()?->delete();
+                                    $this->deleteAccount($data['password']);
                                 }),
                         ]),
                     ]),
             ]);
+    }
+
+    protected function deleteAccount(string $password): void
+    {
+        if (! PasswordConfirmation::check($password)) {
+            $this->sendErrorDeleteAccount(__('filament-edit-profile::default.incorrect_password'));
+
+            return;
+        }
+
+        $guard = Filament::auth();
+        $user = $guard->user();
+
+        // Log out before deleting: logging out may save the user (remember token).
+        $guard->logout();
+
+        $user?->delete();
+
+        session()->invalidate();
+        session()->regenerateToken();
+
+        $this->redirect(Filament::getLoginUrl() ?? Filament::getUrl());
     }
 
     public function sendErrorDeleteAccount(string $message): void

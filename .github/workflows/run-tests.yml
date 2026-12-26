@@ -5,12 +5,33 @@ on:
     branches: [3.x]
   pull_request:
     branches: [3.x]
+  # Weekly, so a new Laravel, Filament or PHP release that breaks the package
+  # shows up before an installer reports it.
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
 
 jobs:
   test:
     runs-on: ubuntu-latest
 
-    name: P8.4 - L13.* - prefer-stable - ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4', '8.5']
+        laravel: ['12.*', '13.*']
+        stability: [prefer-lowest, prefer-stable]
+        include:
+          - laravel: '12.*'
+            testbench: '10.*'
+          - laravel: '13.*'
+            testbench: '11.*'
+        exclude:
+          # The lowest allowed releases predate PHP 8.5.
+          - php: '8.5'
+            stability: prefer-lowest
+
+    name: P${{ matrix.php }} - L${{ matrix.laravel }} - ${{ matrix.stability }} - ubuntu-latest
 
     steps:
       - name: Checkout code
@@ -19,9 +40,9 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: 8.4
+          php-version: ${{ matrix.php }}
           extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, imagick, fileinfo
-          coverage: pcov
+          coverage: none
 
       - name: Setup problem matchers
         run: |
@@ -30,14 +51,21 @@ jobs:
 
       - name: Install dependencies
         run: |
-          composer require "orchestra/testbench:11.*" --dev --no-interaction --no-update
-          composer update --prefer-stable --prefer-dist --no-interaction --with-all-dependencies
+          composer require "laravel/framework:${{ matrix.laravel }}" --no-interaction --no-update
+          composer require "orchestra/testbench:${{ matrix.testbench }}" --dev --no-interaction --no-update
+          # filament/support allows league/uri-components 7.0, which does not
+          # load with the league/uri-interfaces the rest of the tree needs.
+          if [ "${{ matrix.stability }}" = "prefer-lowest" ]; then
+            composer require "league/uri-components:^7.5" --dev --no-interaction --no-update
+          fi
+          composer update --${{ matrix.stability }} --prefer-dist --no-interaction --no-progress --with-all-dependencies
 
       - name: List Installed Dependencies
         run: composer show -D
 
       - name: Run PHPStan
-        run: vendor/bin/phpstan analyse
+        if: matrix.stability == 'prefer-stable'
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 
       - name: Execute tests
-        run: vendor/bin/pest --ci
+        run: vendor/bin/pest --ci --no-coverage
